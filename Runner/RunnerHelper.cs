@@ -26,6 +26,7 @@ namespace Runner
                 { "2023", typeof(aoc2023.Day01).Assembly },
                 { "2024", typeof(aoc2024.Day01).Assembly },
                 { "2025", typeof(aoc2025.Day01).Assembly },
+                { "2026", typeof(aoc2026.Day01).Assembly },
             };
 
             var directory = DirectoryHelper.TryGetSolutionDirectoryInfo();

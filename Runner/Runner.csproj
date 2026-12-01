@@ -17,6 +17,7 @@
         <ProjectReference Include="..\Solutions\aoc2023\aoc2023.csproj" />
         <ProjectReference Include="..\Solutions\aoc2024\aoc2024.csproj" />
         <ProjectReference Include="..\Solutions\aoc2025\aoc2025.csproj" />
+		<ProjectReference Include="..\Solutions\aoc2026\aoc2026.csproj" />
     </ItemGroup>
     <ItemGroup>
         <None Update="SessionCookie.txt">

@@ -249,5 +249,33 @@ namespace AdventLibrary.Extensions
             var secondString = str.Substring(mid);
             return new[] { firstString, secondString };
         }
+
+        /// <summary>
+        /// Gets the delta between two indexes assuming the string wraps and
+        /// two of the same index counts the whole string.
+        /// </summary>
+        public static int GetDeltaIndexWithWrap(this string str, int current, int next)
+        {
+            var delta = next - current;
+            if (delta <= 0)
+            {
+                delta += str.Length;
+            }
+            return delta;
+        }
+
+        /// <summary>
+        /// Gets the delta between two indexes IN REVERSE assuming the string wraps and
+        /// two of the same index counts the whole string.
+        /// </summary>
+        public static int GetDeltaIndexWithWrapReverse(this string str, int current, int next)
+        {
+            var delta = current - next;
+            if (delta <= 0)
+            {
+                delta += str.Length;
+            }
+            return delta;
+        }
     }
 }

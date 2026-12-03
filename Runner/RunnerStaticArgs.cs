@@ -4,6 +4,6 @@
     {
         public static string YEAR => "2026";
 
-        public static string DAY => "2";
+        public static string DAY => "3";
     }
 }

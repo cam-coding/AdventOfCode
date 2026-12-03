@@ -339,6 +339,18 @@ namespace AdventLibrary.Helpers
             return true;
         }
 
+        public static bool IsOdd<T>(T number)
+            where T : INumber<T>
+        {
+            return number % T.CreateChecked(2) == T.CreateChecked(1);
+        }
+
+        public static bool IsEven<T>(T number)
+            where T : INumber<T>
+        {
+            return number % T.CreateChecked(2) == T.CreateChecked(0);
+        }
+
         /// <summary>
         /// Finds if value is in the range, sorts range values automaticaly
         /// </summary>

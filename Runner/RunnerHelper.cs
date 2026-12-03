@@ -45,8 +45,8 @@ namespace Runner
         {
             if (args.Length == 0)
             {
-                year = RunnerStaticArgs.YEAR;
-                day = RunnerStaticArgs.DAY;
+                year = RunnerStaticArgs.YEAR.ToString();
+                day = RunnerStaticArgs.DAY.ToString();
             }
             else if (args[0] == "true" || args[0] == "-t")
             {

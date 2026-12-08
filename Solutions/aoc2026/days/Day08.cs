@@ -1,14 +1,9 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
 using AdventLibrary;
 using AdventLibrary.Extensions;
-using AdventLibrary.Helpers;
-using AdventLibrary.Helpers.Grids;
 
 namespace aoc2026
 {
-    public class Day08: ISolver
+    public class Day08 : ISolver
     {
         private string _filePath;
         private char[] _delimiterChars = { ' ', ',', '.', ':', '-', '>', '<', '+', '=', '\t' };
@@ -25,36 +20,71 @@ namespace aoc2026
         {
             var input = new InputObjectCollection(_filePath);
             var lines = input.Lines;
-			var numbers = input.Longs;
-            var longLines = input.LongLines;
-            var nodes = input.GraphDirected;
-            var grid = input.GridChar;
-            var gridStart = new GridLocation<int>(0, 0);
-            long total = 1000000;
-			long count = 0;
-            long number = input.Long;
+            var str = lines[0].Split(_delimiterChars).Last();
+            var start = lines[1].GetLongsFromString().First();
+            var length = lines[2].GetLongsFromString().First();
+            var current = 1;
 
-            for (var i = 0; i < lines.Count; i++)
+            while (str.Length < start + length)
             {
-
+                var rev = str.Substring(current - 1, current).ReverseString();
+                str += rev;
+                current++;
             }
-
-			foreach (var line in lines)
-			{
-                for (var i = 0; i < 0; i++)
-                {
-                    for (var j = 0; j < 0; j++)
-                    {
-
-                    }
-                }
-			}
-            return count;
+            return str.Substring(((int)start - 1), (int)length);
         }
 
         private object Part2(bool isTest = false)
         {
-            return 0;
+            var input = new InputObjectCollection(_filePath);
+            var lines = input.Lines;
+            var str = lines[0].Split(_delimiterChars).Last();
+            var strLength = str.Length;
+            var start = lines[1].GetLongsFromString().First() + 100000000000000;
+            //var start = lines[1].GetLongsFromString().First();
+            var length = lines[2].GetLongsFromString().First();
+            long finalIteration = 1;
+            long num = str.Length;
+
+            while (num < start)
+            {
+                num += finalIteration;
+                finalIteration++;
+            }
+
+            var indexes = new List<long>();
+
+            for (var i = 0; i < length; i++)
+            {
+                indexes.Add(start - 1 + i);
+            }
+
+            var answer = string.Empty;
+
+            foreach (var index in indexes)
+            {
+                var currentIndex = index;
+                var iteration = finalIteration;
+                while (currentIndex >= str.Length)
+                {
+                    while (GetLength(strLength, iteration) > currentIndex)
+                    {
+                        iteration--;
+                    }
+                    iteration++;
+                    var currentLength = GetLength(strLength, iteration);
+                    var delta = currentLength - 1 - currentIndex;
+                    currentIndex = (iteration - 1) + delta;
+                }
+                answer += str[(int)currentIndex];
+            }
+
+            return answer;
+        }
+
+        private long GetLength(long startingLength, long iteration)
+        {
+            return startingLength + (iteration * (iteration + 1) / 2);
         }
     }
 }

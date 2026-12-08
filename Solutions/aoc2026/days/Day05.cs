@@ -1,14 +1,9 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
 using AdventLibrary;
 using AdventLibrary.Extensions;
-using AdventLibrary.Helpers;
-using AdventLibrary.Helpers.Grids;
 
 namespace aoc2026
 {
-    public class Day05: ISolver
+    public class Day05 : ISolver
     {
         private string _filePath;
         private char[] _delimiterChars = { ' ', ',', '.', ':', '-', '>', '<', '+', '=', '\t' };
@@ -23,38 +18,185 @@ namespace aoc2026
 
         private object Part1(bool isTest = false)
         {
+            //7150 too low
             var input = new InputObjectCollection(_filePath);
-            var lines = input.Lines;
-			var numbers = input.Longs;
-            var longLines = input.LongLines;
-            var nodes = input.GraphDirected;
-            var grid = input.GridChar;
-            var gridStart = new GridLocation<int>(0, 0);
-            long total = 1000000;
-			long count = 0;
-            long number = input.Long;
+            var max = 3;
 
-            for (var i = 0; i < lines.Count; i++)
+            var myFuncs = new List<Func<long, long>>()
             {
+                AddTwo,
+                AddThree,
+                MultiplyFive,
+                MultiplyNine,
+                DivideThree,
+                ConvertZeroToNine,
+                ConvertOneToNine,
+                Oct,
+                Backspace,
+            };
 
-            }
+            Queue<State> q = new Queue<State>();
+            var memo = new Dictionary<long, int>();
 
-			foreach (var line in lines)
-			{
-                for (var i = 0; i < 0; i++)
+            q.Enqueue(new State(0, 0));
+            memo.Add(0, 0);
+            while (q.Count > 0)
+            {
+                var current = q.Dequeue();
+                if (current.Presses == max)
+                    continue;
+
+                foreach (var fun in myFuncs)
                 {
-                    for (var j = 0; j < 0; j++)
-                    {
+                    var output = fun(current.Num);
+                    var presses = current.Presses + 1;
+                    var memoPresses = max;
 
+                    if (memo.TryGetValue(output, out memoPresses))
+                    {
+                        if (presses < memoPresses)
+                        {
+                            memo[output] = presses;
+                            q.Enqueue(new State(output, presses));
+                        }
+                    }
+                    else
+                    {
+                        memo.Add(output, presses);
+                        q.Enqueue(new State(output, presses));
                     }
                 }
-			}
-            return count;
+            }
+
+            var keys = memo.Keys.ToList();
+            keys.Sort();
+
+            return memo.Keys.Sum();
         }
 
         private object Part2(bool isTest = false)
         {
-            return 0;
+            var input = new InputObjectCollection(_filePath);
+
+            var myFuncs = new List<Func<long, long>>()
+            {
+                AddTwo,
+                AddThree,
+                MultiplyFive,
+                MultiplyNine,
+                DivideThree,
+                ConvertZeroToNine,
+                ConvertOneToNine,
+                Oct,
+                Backspace,
+            };
+
+            Queue<State> q = new Queue<State>();
+            var memo = new Dictionary<long, int>();
+
+            q.Enqueue(new State(0, 0));
+            while (q.Count > 0)
+            {
+                var current = q.Dequeue();
+                if (current.Presses.ToString().Length > 4)
+                    continue;
+
+                foreach (var fun in myFuncs)
+                {
+                    var output = fun(current.Num);
+                    var presses = current.Presses + 1;
+                    var memoPresses = 0;
+
+                    if (output.ToString().Length > 4)
+                    {
+                        continue;
+                    }
+
+                    if (memo.TryGetValue(output, out memoPresses))
+                    {
+                        if (presses < memoPresses)
+                        {
+                            memo[output] = presses;
+                            q.Enqueue(new State(output, presses));
+                        }
+                    }
+                    else
+                    {
+                        memo.Add(output, presses);
+                        q.Enqueue(new State(output, presses));
+                    }
+                }
+            }
+
+            return memo.Keys.Sum();
+        }
+
+        private class State
+        {
+            public State(long num, int presses)
+            {
+                Num = num;
+                Presses = presses;
+            }
+
+            public long Num { get; set; }
+
+            public int Presses { get; set; }
+        }
+
+        private long AddTwo(long input)
+        {
+            var str = input.ToString() + 2;
+            return long.Parse(str);
+        }
+
+        private long AddThree(long input)
+        {
+            var str = input.ToString() + 3;
+            return long.Parse(str);
+        }
+
+        private long MultiplyFive(long input)
+        {
+            return input * 5;
+        }
+
+        private long MultiplyNine(long input)
+        {
+            return input * 9;
+        }
+
+        private long DivideThree(long input)
+        {
+            return input / 3;
+        }
+
+        private long ConvertZeroToNine(long input)
+        {
+            var str = input.ToString().Replace('0', '9');
+            return long.Parse(str);
+        }
+
+        private long ConvertOneToNine(long input)
+        {
+            var str = input.ToString().Replace('1', '9');
+            return long.Parse(str);
+        }
+
+        private long Oct(long input)
+        {
+            var str = Convert.ToString(input, 8);
+            return long.Parse(str);
+        }
+
+        private long Backspace(long input)
+        {
+            var str = input.ToString().RemoveLastCharacter();
+            if (str.IsEmpty())
+            {
+                str = "0";
+            }
+            return long.Parse(str);
         }
     }
 }

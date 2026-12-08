@@ -18,6 +18,14 @@ namespace AdventLibrary.Helpers
             }
         }
 
+        public static void AddWithException<T>(this HashSet<T> hashset, T value)
+        {
+            if (!hashset.Add(value))
+            {
+                throw new Exception();
+            }
+        }
+
         public static bool TryAdd<T>(this HashSet<T> hashset, T value)
         {
             if (hashset.Contains(value))

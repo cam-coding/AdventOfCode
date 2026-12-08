@@ -11,6 +11,13 @@ namespace AdventLibrary.Helpers.Grids
             return MathHelper.PythagoreanTheorem<double>(Math.Abs(Convert.ToDouble(delta.X)), Math.Abs(Convert.ToDouble(delta.Y)));
         }
 
+        public static GridLocation<T> GetPointBetween<T>(GridLocation<T> point1, GridLocation<T> point2) where T : INumber<T>
+        {
+            T x = (point1.X + point2.X) / T.CreateChecked(2);
+            T y = (point1.Y + point2.Y) / T.CreateChecked(2);
+            return new GridLocation<T>(x, y);
+        }
+
         // needs unit tests
         public static bool DoThesePointsMakeALine<T>(List<GridLocation<T>> points) where T : INumber<T>
         {

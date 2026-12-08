@@ -119,7 +119,7 @@ namespace AdventLibrary
 
         public static GridLocation<int> GetCoordsFromString(this string input)
         {
-            var nums = GetLongsFromString(input);
+            var nums = GetLongsWithNegativesFromString(input);
             return new GridLocation<int>((int)nums[0], (int)nums[1]);
         }
     }

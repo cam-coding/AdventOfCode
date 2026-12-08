@@ -141,6 +141,11 @@ namespace AdventLibrary.Extensions
             return output;
         }
 
+        public static string RemoveLastCharacter(this string input)
+        {
+            return input.Remove(input.Length - 1);
+        }
+
         public static string ReplaceWhitespace(string input, string replacement)
         {
             return whiteSpaceRegex.Replace(input, replacement);

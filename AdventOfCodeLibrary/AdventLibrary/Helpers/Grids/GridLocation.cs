@@ -38,11 +38,11 @@ namespace AdventLibrary.Helpers.Grids
         {
             int result = 37;
 
-            result *= 397;
+            result *= 51;
             result += X.GetHashCode();
-            result *= 397;
+            result *= 51;
             result += Y.GetHashCode();
-            result *= 397;
+            result *= 51;
 
             return result;
         }

@@ -78,6 +78,26 @@ namespace AdventLibrary
             return input.Select(x => x.ToList()).ToList();
         }
 
+        public static GridObject<T> GenerateGridFromGrid<T>(
+        GridObject<T> grid,
+        int startingColumn,
+        int width,
+        int startingRow,
+        int height)
+        {
+            var newGridList = GenerateGrid<T>(width, height, default);
+            var newGrid = new GridObject<T>(newGridList);
+            for (var y = startingRow; y < startingRow + height; y++)
+            {
+                for (var x = startingColumn; x < startingColumn + width; x++)
+                {
+                    var value = grid.Get(x, y);
+                    newGrid.Set(x - startingColumn, y - startingRow, value);
+                }
+            }
+            return newGrid;
+        }
+
         /* Assume offset already applied*/
 
         public static GridLocation<int> MoveByOffset(int y, int x, int width, int height, bool wrap)

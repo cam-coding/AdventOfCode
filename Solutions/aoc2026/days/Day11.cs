@@ -187,6 +187,31 @@ namespace aoc2026
             var linesLength = lines.Count;
             var answer = 0;
 
+            var tokens = new Dictionary<int, string>();
+            var longs = new Dictionary<int, List<long>>();
+            var containsIf = new Dictionary<int, bool>();
+            var containsLessThan = new Dictionary<int, bool>();
+            var adjustmentValues = new Dictionary<int, long>();
+            var adjustmentTypeOne = new Dictionary<int, bool>();
+
+            for (var i = 0; i < lines.Count; i++)
+            {
+                tokens.Add(i, lines[i].Split(_delimiterChars, StringSplitOptions.RemoveEmptyEntries)[1]);
+                longs.Add(i, lines[i].GetLongsWithNegativesFromString());
+                containsIf.Add(i, lines[i].Contains("if"));
+                containsLessThan.Add(i, lines[i].Contains("<"));
+
+                adjustmentValues.Add(i, longs[i][0]);
+                if (tokens[i].Equals("acc"))
+                {
+                    adjustmentTypeOne.Add(i, true);
+                }
+                else
+                {
+                    adjustmentTypeOne.Add(i, false);
+                }
+            }
+
             var priorityQueue = new PriorityQueue<Range, int>();
             priorityQueue.Enqueue(new Range(0, int.MaxValue, int.MinValue), linesLength - 0);
 
@@ -195,35 +220,20 @@ namespace aoc2026
                 var current = priorityQueue.Dequeue();
                 for (var i = current.Level; i < lines.Count; i++)
                 {
-                    var tokens = lines[i].Split(_delimiterChars, StringSplitOptions.RemoveEmptyEntries);
-                    var longs = lines[i].GetLongsWithNegativesFromString();
-                    Func<long, long> adjustment;
-                    var containsIf = lines[i].Contains("if");
-                    var line = lines[i];
-
-                    if (tokens[1].Equals("acc"))
-                    {
-                        adjustment = (x => x + longs[0]);
-                    }
-                    else
-                    {
-                        adjustment = (x => longs[0] - x);
-                    }
-
-                    if (containsIf)
+                    if (containsIf[i])
                     {
                         var minEnd = Math.Min(current.End1, current.End2);
                         var maxEnd = Math.Max(current.End1, current.End2);
-                        var keyValue = longs[1];
+                        var keyValue = longs[i][1];
 
 
-                        if (line.Contains('<'))
+                        if (containsLessThan[i])
                         {
                             // always true
                             if (minEnd < keyValue && maxEnd < keyValue)
                             {
-                                current.End1 = adjustment(current.End1);
-                                current.End2 = adjustment(current.End2);
+                                current.End1 = adjustment(adjustmentTypeOne[i], current.End1, adjustmentValues[i]);
+                                current.End2 = adjustment(adjustmentTypeOne[i], current.End2, adjustmentValues[i]);
                                 continue;
                             }
                             // always false
@@ -235,7 +245,10 @@ namespace aoc2026
                             else
                             {
                                 //true section
-                                var trueRange = new Range(i + 1, adjustment(minEnd), adjustment(keyValue - 1));
+                                var trueRange = new Range(
+                                i + 1,
+                                adjustment(adjustmentTypeOne[i], minEnd, adjustmentValues[i]),
+                                adjustment(adjustmentTypeOne[i], keyValue - 1, adjustmentValues[i]));
                                 priorityQueue.Enqueue(trueRange, linesLength - trueRange.Level);
                                 // we keep going with the false value
                                 current.End1 = keyValue;
@@ -243,13 +256,13 @@ namespace aoc2026
                                 continue;
                             }
                         }
-                        else if (line.Contains('>'))
+                        else
                         {
                             // always true
                             if (minEnd > keyValue && maxEnd > keyValue)
                             {
-                                current.End1 = adjustment(current.End1);
-                                current.End2 = adjustment(current.End2);
+                                current.End1 = adjustment(adjustmentTypeOne[i], current.End1, adjustmentValues[i]);
+                                current.End2 = adjustment(adjustmentTypeOne[i], current.End2, adjustmentValues[i]);
                                 continue;
                             }
                             // always false
@@ -261,22 +274,22 @@ namespace aoc2026
                             else
                             {
                                 //true section
-                                var trueRange = new Range(i + 1, adjustment(maxEnd), adjustment(keyValue + 1));
+                                var trueRange = new Range(
+                                i + 1,
+                                adjustment(adjustmentTypeOne[i], maxEnd, adjustmentValues[i]),
+                                adjustment(adjustmentTypeOne[i], keyValue + 1, adjustmentValues[i]));
+                                priorityQueue.Enqueue(trueRange, linesLength - trueRange.Level);
 
                                 current.End1 = minEnd;
                                 current.End2 = keyValue;
                                 continue;
                             }
                         }
-                        else
-                        {
-                            throw new Exception();
-                        }
                     }
                     else
                     {
-                        current.End1 = adjustment(current.End1);
-                        current.End2 = adjustment(current.End2);
+                        current.End1 = adjustment(adjustmentTypeOne[i], current.End1, adjustmentValues[i]);
+                        current.End2 = adjustment(adjustmentTypeOne[i], current.End2, adjustmentValues[i]);
                     }
                 }
                 var minEnd2 = Math.Min(current.End1, current.End2);
@@ -290,6 +303,15 @@ namespace aoc2026
 
 
             return answer;
+        }
+
+        private long adjustment(bool typeOne, long acc, long adjustmentValue)
+        {
+            if (typeOne)
+            {
+                return acc + adjustmentValue;
+            }
+            return adjustmentValue - acc;
         }
 
         private class Range

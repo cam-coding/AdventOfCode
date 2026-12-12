@@ -76,18 +76,233 @@ namespace aoc2026
             return acc;
         }
 
+        /*
+        private object Part2b(bool isTest = false)
+        {
+            if (isTest)
+                return 40;
+            _commands = new List<Command>();
+            var input = new InputObjectCollection(_filePath);
+            var lines = input.Lines;
+            var numbers = input.Longs;
+            var longLines = input.LongLines;
+            var nodes = input.GraphDirected;
+            var grid = input.GridChar;
+            var gridStart = new GridLocation<int>(0, 0);
+            long total = 1000000;
+            long count = 0;
+            long number = input.Long;
+
+            long minPossible = int.MinValue;
+            long maxPossible = int.MaxValue;
+
+            for (var i = 0; i < lines.Count; i++)
+            {
+                var tokens = lines[i].Split(_delimiterChars, StringSplitOptions.RemoveEmptyEntries);
+                var longs = lines[i].GetLongsWithNegativesFromString();
+                Func<long, long> adjustment;
+                Func<long, long> invertedAdjustment;
+                Func<long, bool> condition;
+                var emptyCondition = false;
+                var pruning = true;
+                var containsIf = lines[i].Contains("if");
+                if (tokens[1].Equals("acc"))
+                {
+                    adjustment = (x => x + longs[0]);
+                    invertedAdjustment = (x => x - longs[0]);
+                }
+                else
+                {
+                    adjustment = (x => longs[0] - x);
+                    invertedAdjustment = (x => longs[0] - x);
+                }
+                if (containsIf)
+                {
+                    if (lines[i].Contains('<'))
+                    {
+                        if (pruning && maxPossible >= longs[1] && minPossible >= longs[1])
+                        {
+                            //skip this command, it will never be possible
+                            continue;
+                        }
+                        else
+                        {
+                            // condition always true
+                            if (pruning && maxPossible < longs[1] && minPossible < longs[1])
+                            {
+                                minPossible = adjustment(minPossible);
+                                maxPossible = adjustment(maxPossible);
+                                _commands.Add(new Command((x => true), true, adjustment, invertedAdjustment));
+                                continue;
+                            }
+                            else
+                            {
+                                pruning = false;
+                            }
+                        }
+                        condition = (x => x < longs[1]);
+                    }
+                    else
+                    {
+                        if (pruning && maxPossible <= longs[1] && minPossible <= longs[1])
+                        {
+                            //skip this command, it will never be possible
+                            continue;
+                        }
+                        else
+                        {
+                            // condition always true
+                            if (pruning && maxPossible > longs[1] && minPossible > longs[1])
+                            {
+                                minPossible = adjustment(minPossible);
+                                maxPossible = adjustment(maxPossible);
+                                _commands.Add(new Command((x => true), true, adjustment, invertedAdjustment));
+                                continue;
+                            }
+                            else
+                            {
+                                pruning = false;
+                            }
+                        }
+                        condition = (x => x > longs[1]);
+                    }
+                }
+                else
+                {
+                    minPossible = adjustment(minPossible);
+                    maxPossible = adjustment(maxPossible);
+                    condition = (x => true);
+                    emptyCondition = true;
+                }
+                _commands.Add(new Command(condition, emptyCondition, adjustment, invertedAdjustment));
+            }
+        }
+        */
+
         private object Part2(bool isTest = false)
         {
-            var reverseCommands = _commands.ToList();
-            reverseCommands.Reverse();
-            var currentValues = new HashSet<long>() { 2026 };
-            var myCount = 0;
-            foreach (var command in reverseCommands)
+            _commands = new List<Command>();
+            var input = new InputObjectCollection(_filePath);
+            var lines = input.Lines;
+            var linesLength = lines.Count;
+            var answer = 0;
+
+            var priorityQueue = new PriorityQueue<Range, int>();
+            priorityQueue.Enqueue(new Range(0, int.MaxValue, int.MinValue), linesLength - 0);
+
+            while (priorityQueue.Count > 0)
             {
-                currentValues = command.Reverse(currentValues);
-                myCount++;
+                var current = priorityQueue.Dequeue();
+                for (var i = current.Level; i < lines.Count; i++)
+                {
+                    var tokens = lines[i].Split(_delimiterChars, StringSplitOptions.RemoveEmptyEntries);
+                    var longs = lines[i].GetLongsWithNegativesFromString();
+                    Func<long, long> adjustment;
+                    var containsIf = lines[i].Contains("if");
+                    var line = lines[i];
+
+                    if (tokens[1].Equals("acc"))
+                    {
+                        adjustment = (x => x + longs[0]);
+                    }
+                    else
+                    {
+                        adjustment = (x => longs[0] - x);
+                    }
+
+                    if (containsIf)
+                    {
+                        var minEnd = Math.Min(current.End1, current.End2);
+                        var maxEnd = Math.Max(current.End1, current.End2);
+                        var keyValue = longs[1];
+
+
+                        if (line.Contains('<'))
+                        {
+                            // always true
+                            if (minEnd < keyValue && maxEnd < keyValue)
+                            {
+                                current.End1 = adjustment(current.End1);
+                                current.End2 = adjustment(current.End2);
+                                continue;
+                            }
+                            // always false
+                            else if (minEnd >= keyValue && maxEnd >= keyValue)
+                            {
+                                continue;
+                            }
+                            // we have to split our range
+                            else
+                            {
+                                //true section
+                                var trueRange = new Range(i + 1, adjustment(minEnd), adjustment(keyValue - 1));
+                                priorityQueue.Enqueue(trueRange, linesLength - trueRange.Level);
+                                // we keep going with the false value
+                                current.End1 = keyValue;
+                                current.End2 = maxEnd;
+                                continue;
+                            }
+                        }
+                        else if (line.Contains('>'))
+                        {
+                            // always true
+                            if (minEnd > keyValue && maxEnd > keyValue)
+                            {
+                                current.End1 = adjustment(current.End1);
+                                current.End2 = adjustment(current.End2);
+                                continue;
+                            }
+                            // always false
+                            else if (minEnd <= keyValue && maxEnd <= keyValue)
+                            {
+                                continue;
+                            }
+                            // we have to split our range
+                            else
+                            {
+                                //true section
+                                var trueRange = new Range(i + 1, adjustment(maxEnd), adjustment(keyValue + 1));
+
+                                current.End1 = minEnd;
+                                current.End2 = keyValue;
+                                continue;
+                            }
+                        }
+                        else
+                        {
+                            throw new Exception();
+                        }
+                    }
+                    else
+                    {
+                        current.End1 = adjustment(current.End1);
+                        current.End2 = adjustment(current.End2);
+                    }
+                }
+                var minEnd2 = Math.Min(current.End1, current.End2);
+                var maxEnd2 = Math.Max(current.End1, current.End2);
+
+                if (minEnd2 <= 2026 && 2026 <= maxEnd2)
+                {
+                    answer++;
+                }
             }
-            return currentValues.Count;
+
+
+            return answer;
+        }
+
+        private class Range
+        {
+            public Range(int level, long end1, long end2)
+            {
+                Level = level;
+                End1 = end1;
+                End2 = end2;
+            }
+            public int Level;
+            public long End1;
+            public long End2;
         }
 
         private class Command

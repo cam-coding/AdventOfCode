@@ -9,6 +9,14 @@ namespace aoc2026
         private char[] _delimiterChars = { ' ', ',', '.', ':', '+', '=', '\t' };
 
         private List<Command> _commands = new List<Command>();
+
+        private Dictionary<int, List<long>> _longs = new Dictionary<int, List<long>>();
+        private Dictionary<int, bool> _containsIf = new Dictionary<int, bool>();
+        private Dictionary<int, bool> _containsLessThan = new Dictionary<int, bool>();
+        private Dictionary<int, Func<long, long>> _adjustments = new Dictionary<int, Func<long, long>>();
+        private Dictionary<MemoKey, long> _memo = new Dictionary<MemoKey, long>();
+        private int _maxLevel;
+        private readonly record struct MemoKey(long end1, long end2, int level);
         public Solution Solve(string filePath, bool isTest = false)
         {
             _filePath = filePath;
@@ -184,8 +192,135 @@ namespace aoc2026
             _commands = new List<Command>();
             var input = new InputObjectCollection(_filePath);
             var lines = input.Lines;
+            _maxLevel = lines.Count;
+
+            for (var i = 0; i < lines.Count; i++)
+            {
+                var token = lines[i].Split(_delimiterChars, StringSplitOptions.RemoveEmptyEntries)[1];
+                _longs.Add(i, lines[i].GetLongsWithNegativesFromString());
+                _containsIf.Add(i, lines[i].Contains("if"));
+                _containsLessThan.Add(i, lines[i].Contains("<"));
+
+                var blah = _longs[i][0];
+
+                if (token.Equals("acc"))
+                {
+                    _adjustments.Add(
+                    i,
+                    (x =>
+                    x + blah));
+                }
+                else
+                {
+                    _adjustments.Add(i, (x => blah - x));
+                }
+            }
+            return Recursion(new Range(0, long.MinValue / 4, long.MaxValue / 4));
+            // return Recursion(new Range(0, int.MinValue, int.MaxValue));
+        }
+
+        private long Recursion(Range current)
+        {
+            var minEnd = Math.Min(current.End1, current.End2);
+            var maxEnd = Math.Max(current.End1, current.End2);
+            long answer = 0;
+            var level = current.Level;
+
+            if (level == _maxLevel)
+            {
+                return minEnd <= 2026 && 2026 <= maxEnd ? 1 : 0;
+            }
+
+            var myKey = new MemoKey(
+                minEnd,
+                maxEnd,
+                current.Level);
+
+            if (_memo.ContainsKey(myKey))
+            {
+                return _memo[myKey];
+            }
+
+            if (_containsIf[level])
+            {
+                var keyValue = _longs[level][1];
+                if (_containsLessThan[level])
+                {
+                    // always true
+                    if (maxEnd < keyValue)
+                    {
+                        current.End1 = _adjustments[level](current.End1);
+                        current.End2 = _adjustments[level](current.End2);
+                    }
+                    // always false
+                    else if (minEnd >= keyValue)
+                    {
+                    }
+                    // we have to split our range
+                    else
+                    {
+                        //true section
+                        var trueRange = new Range(
+                        level + 1,
+                        _adjustments[level](minEnd),
+                        _adjustments[level](keyValue - 1));
+                        answer += Recursion(trueRange);
+                        // we keep going with the false value
+                        current.End1 = keyValue;
+                        current.End2 = maxEnd;
+                    }
+                }
+                else
+                {
+                    // always true
+                    if (minEnd > keyValue)
+                    {
+                        current.End1 = _adjustments[level](current.End1);
+                        current.End2 = _adjustments[level](current.End2);
+                    }
+                    // always false
+                    else if (maxEnd <= keyValue)
+                    {
+                    }
+                    // we have to split our range
+                    else
+                    {
+                        //true section
+                        var trueRange = new Range(
+                        level + 1,
+                        _adjustments[level](keyValue + 1),
+                        _adjustments[level](maxEnd));
+                        answer += Recursion(trueRange);
+
+                        current.End1 = minEnd;
+                        current.End2 = keyValue;
+                    }
+                }
+            }
+            else
+            {
+                current.End1 = _adjustments[level](current.End1);
+                current.End2 = _adjustments[level](current.End2);
+            }
+
+
+            current.Level++;
+            answer += Recursion(new Range(current.Level, current.End1, current.End2));
+
+            _memo.Add(myKey, answer);
+
+            return answer;
+        }
+
+
+        private object Part2c(bool isTest = false)
+        {
+            _commands = new List<Command>();
+            var input = new InputObjectCollection(_filePath);
+            var lines = input.Lines;
             var linesLength = lines.Count;
             var answer = 0;
+            long tried = 0;
 
             var tokens = new Dictionary<int, string>();
             var longs = new Dictionary<int, List<long>>();
@@ -215,9 +350,24 @@ namespace aoc2026
             var priorityQueue = new PriorityQueue<Range, int>();
             priorityQueue.Enqueue(new Range(0, int.MaxValue, int.MinValue), linesLength - 0);
 
+            var memo = new Dictionary<MemoKey, bool>();
+
             while (priorityQueue.Count > 0)
             {
                 var current = priorityQueue.Dequeue();
+                var myKey = new MemoKey(
+                Math.Min(current.End1, current.End2),
+                Math.Min(current.End1, current.End2),
+                current.Level);
+
+                if (memo.ContainsKey(myKey))
+                {
+                    if (memo[myKey])
+                    {
+                        answer++;
+                    }
+                    continue;
+                }
                 for (var i = current.Level; i < lines.Count; i++)
                 {
                     if (containsIf[i])
@@ -230,14 +380,14 @@ namespace aoc2026
                         if (containsLessThan[i])
                         {
                             // always true
-                            if (minEnd < keyValue && maxEnd < keyValue)
+                            if (maxEnd < keyValue)
                             {
                                 current.End1 = adjustment(adjustmentTypeOne[i], current.End1, adjustmentValues[i]);
                                 current.End2 = adjustment(adjustmentTypeOne[i], current.End2, adjustmentValues[i]);
                                 continue;
                             }
                             // always false
-                            else if (minEnd >= keyValue && maxEnd >= keyValue)
+                            else if (minEnd >= keyValue)
                             {
                                 continue;
                             }
@@ -259,14 +409,14 @@ namespace aoc2026
                         else
                         {
                             // always true
-                            if (minEnd > keyValue && maxEnd > keyValue)
+                            if (minEnd > keyValue)
                             {
                                 current.End1 = adjustment(adjustmentTypeOne[i], current.End1, adjustmentValues[i]);
                                 current.End2 = adjustment(adjustmentTypeOne[i], current.End2, adjustmentValues[i]);
                                 continue;
                             }
                             // always false
-                            else if (minEnd <= keyValue && maxEnd <= keyValue)
+                            else if (maxEnd <= keyValue)
                             {
                                 continue;
                             }
@@ -295,10 +445,14 @@ namespace aoc2026
                 var minEnd2 = Math.Min(current.End1, current.End2);
                 var maxEnd2 = Math.Max(current.End1, current.End2);
 
-                if (minEnd2 <= 2026 && 2026 <= maxEnd2)
+                var valid = minEnd2 <= 2026 && 2026 <= maxEnd2;
+                if (valid)
                 {
                     answer++;
                 }
+                tried++;
+
+                memo.Add(myKey, valid);
             }
 
 

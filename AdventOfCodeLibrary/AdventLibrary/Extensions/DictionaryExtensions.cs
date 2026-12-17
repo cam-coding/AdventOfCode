@@ -20,5 +20,15 @@
             dict.Remove(key, out var value);
             return value;
         }
+
+        public static void AddToList<TKey, TValue>(this Dictionary<TKey, List<TValue>> dict, TKey key, TValue value)
+        {
+            if (!dict.TryGetValue(key, out var list))
+            {
+                list = new List<TValue>();
+                dict[key] = list;
+            }
+            list.Add(value);
+        }
     }
 }

@@ -1,14 +1,9 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
 using AdventLibrary;
 using AdventLibrary.Extensions;
-using AdventLibrary.Helpers;
-using AdventLibrary.Helpers.Grids;
 
 namespace aoc2026
 {
-    public class Day04: ISolver
+    public class Day04 : ISolver
     {
         private string _filePath;
         private char[] _delimiterChars = { ' ', ',', '.', ':', '-', '>', '<', '+', '=', '\t' };
@@ -25,36 +20,137 @@ namespace aoc2026
         {
             var input = new InputObjectCollection(_filePath);
             var lines = input.Lines;
-			var numbers = input.Longs;
-            var longLines = input.LongLines;
-            var nodes = input.GraphDirected;
-            var grid = input.GridChar;
-            var gridStart = new GridLocation<int>(0, 0);
-            long total = 1000000;
-			long count = 0;
-            long number = input.Long;
+            long count = 0;
 
-            for (var i = 0; i < lines.Count; i++)
+            foreach (var line in lines)
             {
-
-            }
-
-			foreach (var line in lines)
-			{
-                for (var i = 0; i < 0; i++)
+                var dict = new Dictionary<char, List<int>>();
+                var allPositions = new List<int>();
+                for (var i = 0; i < line.Length; i++)
                 {
-                    for (var j = 0; j < 0; j++)
+                    if (line[i] != '?')
                     {
-
+                        dict.AddToList(line[i], i);
+                        allPositions.Add(i);
                     }
                 }
-			}
+
+                var cleanLine = line.Replace("?", string.Empty);
+
+                var unique = cleanLine.ToCharArray().Distinct().Count();
+                if (unique == 0)
+                {
+                    count += 1;
+                    continue;
+                }
+
+                for (var i = unique; i <= line.Length; i++)
+                {
+                    var taken = new Dictionary<int, char>();
+                    var valid = true;
+
+                    var allRemainders = GetSpecialList(dict, i);
+                    if (!allRemainders.AllItemsUnique())
+                    {
+                        foreach (var pair in dict)
+                        {
+                            var remainders = pair.Value.Select(x => x % i).ToList();
+                            if (remainders.AllItemsSame())
+                            {
+                                if (!taken.TryAdd(remainders[0], pair.Key))
+                                {
+                                    valid = false;
+                                    break;
+                                }
+                            }
+                            else
+                            {
+                                valid = false;
+                                break;
+                            }
+                        }
+                    }
+
+                    if (valid)
+                    {
+                        var val = i;
+                        count += val;
+                        break;
+                    }
+
+                }
+            }
             return count;
         }
 
         private object Part2(bool isTest = false)
         {
-            return 0;
+            var input = new InputObjectCollection(_filePath);
+            var line = input.Text.Replace("\n", string.Empty);
+            long count = 0;
+            var dict = new Dictionary<char, List<int>>();
+            var allPositions = new List<int>();
+            for (var i = 0; i < line.Length; i++)
+            {
+                if (line[i] != '?')
+                {
+                    dict.AddToList(line[i], i);
+                    allPositions.Add(i);
+                }
+            }
+
+            var cleanLine = line.Replace("?", string.Empty);
+
+            var unique = cleanLine.ToCharArray().Distinct().Count();
+
+            for (var i = unique; i <= line.Length; i++)
+            {
+                var taken = new Dictionary<int, char>();
+                var valid = true;
+
+                var allRemainders = GetSpecialList(dict, i);
+                if (!allRemainders.AllItemsUnique())
+                {
+                    foreach (var pair in dict)
+                    {
+                        var remainders = pair.Value.Select(x => x % i).ToList();
+                        if (remainders.AllItemsSame())
+                        {
+                            if (!taken.TryAdd(remainders[0], pair.Key))
+                            {
+                                valid = false;
+                                break;
+                            }
+                        }
+                        else
+                        {
+                            valid = false;
+                            break;
+                        }
+                    }
+                }
+
+                if (valid)
+                {
+                    var val = i;
+                    count += val;
+                    break;
+                }
+
+            }
+            return count;
+        }
+
+        private List<int> GetSpecialList(Dictionary<char, List<int>> dict, int num)
+        {
+            var listy = new List<int>();
+
+            foreach (var positions in dict.Values)
+            {
+                listy = listy.Concat(positions.Select(x => x % num).Distinct()).ToList();
+            }
+
+            return listy;
         }
     }
 }

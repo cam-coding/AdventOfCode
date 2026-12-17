@@ -1,4 +1,5 @@
 using AdventLibrary;
+using AdventLibrary.Extensions;
 using AdventLibrary.Helpers.Grids;
 using AdventLibrary.PathFinding;
 
@@ -8,8 +9,8 @@ namespace aoc2026
     {
         private string _filePath;
         private char[] _delimiterChars = { ' ', ',', '.', ':', '-', '>', '<', '+', '=', '\t' };
-        Dictionary<string, Dictionary<GridLocation<int>, Dictionary<GridLocation<int>, int>>> _gridCostDict =
-            new Dictionary<string, Dictionary<GridLocation<int>, Dictionary<GridLocation<int>, int>>>();
+        Dictionary<string, Dictionary<GridLocation<int>, Dictionary<GridLocation<int>, long>>> _gridCostDict =
+            new Dictionary<string, Dictionary<GridLocation<int>, Dictionary<GridLocation<int>, long>>>();
         List<GridLocation<int>> _keyPoints;
         Dictionary<GridLocation<int>, GridLocation<int>> _entranceToDirection;
         Dictionary<GridLocation<int>, GridLocation<int>> _exitToDirection;
@@ -86,8 +87,8 @@ namespace aoc2026
                         {
                             var startTranslated = _entranceToDirection[_keyPoints[i]];
                             var endTranslated = _exitToDirection[_keyPoints[j]];
-                            costDict[startTranslated][endTranslated] = paths[_keyPoints[j]].Distance;
-                            costDict[Directions.Opposites[endTranslated]][Directions.Opposites[startTranslated]] = paths[_keyPoints[j]].Distance;
+                            costDict[startTranslated][endTranslated] = paths[_keyPoints[j]].Distance + 1;
+                            costDict[Directions.Opposites[endTranslated]][Directions.Opposites[startTranslated]] = paths[_keyPoints[j]].Distance + 1;
                         }
                     }
                 }
@@ -114,17 +115,16 @@ namespace aoc2026
                 }
             }*/
 
-            Recursion(_gridCostDict, 1);
-            return 0;
+            return Recursion(_gridCostDict, 1);
         }
 
-        private Dictionary<GridLocation<int>, Dictionary<GridLocation<int>, int>> GenerateEmptyDictionary()
+        private Dictionary<GridLocation<int>, Dictionary<GridLocation<int>, long>> GenerateEmptyDictionary()
         {
-            var costDict = new Dictionary<GridLocation<int>, Dictionary<GridLocation<int>, int>>();
+            var costDict = new Dictionary<GridLocation<int>, Dictionary<GridLocation<int>, long>>();
 
             foreach (var dir1 in Directions.OrthogonalDirections)
             {
-                var dict = new Dictionary<GridLocation<int>, int>();
+                var dict = new Dictionary<GridLocation<int>, long>();
                 foreach (var dir2 in Directions.OrthogonalDirections)
                 {
                     if (dir1 == Directions.Opposites[dir2])
@@ -137,9 +137,13 @@ namespace aoc2026
             return costDict;
         }
 
-        private long Recursion(Dictionary<string, Dictionary<GridLocation<int>, Dictionary<GridLocation<int>, int>>> costDict, int layer)
+        private long Recursion(Dictionary<string, Dictionary<GridLocation<int>, Dictionary<GridLocation<int>, long>>> costDict, int layer)
         {
-            var newCostDict = new Dictionary<string, Dictionary<GridLocation<int>, Dictionary<GridLocation<int>, int>>>();
+            if (layer == 10)
+            {
+                return costDict["T"][new GridLocation<int>(1, 0)][new GridLocation<int>(1, 0)] - 1;
+            }
+            var newCostDict = new Dictionary<string, Dictionary<GridLocation<int>, Dictionary<GridLocation<int>, long>>>();
             foreach (var key in costDict.Keys)
             {
                 var innerDict = GenerateEmptyDictionary();
@@ -147,17 +151,25 @@ namespace aoc2026
 
                 foreach (var startingPoint in _keyPoints)
                 {
-                    var dijk = DijkstraWithDirection(grid, startingPoint, Directions.Right, costDict);
+                    // okay I think dijkstra needs to be rejigged with a specific goal location and direction.
+                    // currently it's being cheeky and thinking exiting out the right of the middle bottom node counts
+                    var dijk = DijkstraWithDirection(grid, startingPoint, _entranceToDirection[startingPoint], costDict);
                     foreach (var endingPoint in _keyPoints)
                     {
+                        var goalDirection = _exitToDirection[endingPoint];
                         if (startingPoint == endingPoint)
                         {
                             continue;
                         }
                         if (dijk.Any(x => x.Key.location == endingPoint))
                         {
-                            var path = dijk.First(x => x.Key.location == endingPoint).Value.Path;
-                            var pathLength = PathLength(path, startingPoint, Directions.Right, grid);
+                            var valid = dijk.Where(x => x.Key.location == endingPoint &&
+                                _gridCostDict[grid.Get(endingPoint).ToString()][x.Key.direction][goalDirection] != -1).ToList();
+                            if (valid.IsEmpty())
+                            {
+                                continue;
+                            }
+                            var pathLength = PathLength(costDict, valid[0].Value.Path, startingPoint, _entranceToDirection[startingPoint], goalDirection, grid);
 
                             var startTranslated = _entranceToDirection[startingPoint];
                             var endTranslated = _exitToDirection[endingPoint];
@@ -169,28 +181,34 @@ namespace aoc2026
 
                 newCostDict.Add(key, innerDict);
             }
-            Recursion(newCostDict, layer + 1);
-
-            return 0;
+            // var myAnswer = newCostDict["T"][new GridLocation<int>(1, 0)][new GridLocation<int>(1, 0)] - 1;
+            return Recursion(newCostDict, layer + 1);
         }
 
-        private int PathLength(
+        private long PathLength(
+        Dictionary<string, Dictionary<GridLocation<int>, Dictionary<GridLocation<int>, long>>> costDict,
         List<(GridLocation<int> location, GridLocation<int> direction)> Path,
         GridLocation<int> currentLocation,
         GridLocation<int> currentDirection,
+        GridLocation<int> goalDirection,
         GridObject<char> grid)
         {
-            var count = 0;
+            long count = 0;
             for (var i = 0; i < Path.Count; i++)
             {
+                var val = costDict[grid.Get(currentLocation).ToString()][currentDirection][Path[i].direction];
+                if (val == -1)
+                    throw new Exception(); // this shouldn't happen and indicates and error
                 // ex get the cost within grid "T". Starting on the left side going right and outputting right
-                // add one for entering the next grid
-                count += _gridCostDict[grid.Get(currentLocation).ToString()][currentDirection][Path[i].direction] + 1;
+                count += val;
 
                 currentLocation = Path[i].location;
                 currentDirection = Path[i].direction;
             }
-            count += _gridCostDict[grid.Get(currentLocation).ToString()][currentDirection][Directions.Right];
+            var val2 = costDict[grid.Get(currentLocation).ToString()][currentDirection][goalDirection];
+            if (val2 == -1)
+                throw new Exception(); // this shouldn't happen and indicates and error
+            count += val2;
 
             return count;
         }
@@ -200,7 +218,7 @@ namespace aoc2026
             return 0;
         }
 
-        public static Dictionary<GridLocation<int>, (int Distance, List<GridLocation<int>> Path)> Dijkstra(
+        public static Dictionary<GridLocation<int>, (long Distance, List<GridLocation<int>> Path)> Dijkstra(
         GridObject<char> grid, GridLocation<int> startLocation)
         {
             Func<GridLocation<int>, List<GridLocation<int>>> NeighboursFunc = (node) =>
@@ -216,7 +234,7 @@ namespace aoc2026
                 }
                 return neighbours;
             };
-            Func<GridLocation<int>, GridLocation<int>, int> WeightFunc = (current, neigh) =>
+            Func<GridLocation<int>, GridLocation<int>, long> WeightFunc = (current, neigh) =>
             {
                 return 1;
             };
@@ -225,14 +243,14 @@ namespace aoc2026
             {
                 return false;
             };
-            return Dijkstra<GridLocation<int>>.SearchEverywhere(startLocation, NeighboursFunc, WeightFunc, GoalFunc);
+            return Dijkstra<GridLocation<int>>.SearchEverywhereLongs(startLocation, NeighboursFunc, WeightFunc, GoalFunc);
         }
 
-        public Dictionary<(GridLocation<int> location, GridLocation<int> direction), (int Distance, List<(GridLocation<int> location, GridLocation<int> direction)> Path)> DijkstraWithDirection(
+        public Dictionary<(GridLocation<int> location, GridLocation<int> direction), (long Distance, List<(GridLocation<int> location, GridLocation<int> direction)> Path)> DijkstraWithDirection(
         GridObject<char> grid,
         GridLocation<int> startLocation,
         GridLocation<int> startDirection,
-        Dictionary<string, Dictionary<GridLocation<int>, Dictionary<GridLocation<int>, int>>> costDict)
+        Dictionary<string, Dictionary<GridLocation<int>, Dictionary<GridLocation<int>, long>>> costDict)
         {
             Func<(GridLocation<int> location, GridLocation<int> direction), List<(GridLocation<int> location, GridLocation<int> direction)>> NeighboursFunc = (node) =>
             {
@@ -261,7 +279,7 @@ namespace aoc2026
                 }
                 return neighbours;
             };
-            Func<(GridLocation<int> location, GridLocation<int> direction), (GridLocation<int> location, GridLocation<int> direction), int> WeightFunc = (current, neigh) =>
+            Func<(GridLocation<int> location, GridLocation<int> direction), (GridLocation<int> location, GridLocation<int> direction), long> WeightFunc = (current, neigh) =>
             {
                 var currentValue = grid.Get(current.location);
                 var edgeValue = grid.Get(neigh.location);
@@ -283,7 +301,7 @@ namespace aoc2026
             {
                 return false;
             };
-            return Dijkstra<(GridLocation<int> location, GridLocation<int> direction)>.SearchEverywhere((startLocation, startDirection), NeighboursFunc, WeightFunc, GoalFunc);
+            return Dijkstra<(GridLocation<int> location, GridLocation<int> direction)>.SearchEverywhereLongs((startLocation, startDirection), NeighboursFunc, WeightFunc, GoalFunc);
         }
     }
 }

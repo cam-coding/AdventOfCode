@@ -1,5 +1,6 @@
 using AdventLibrary;
 using AdventLibrary.Helpers.Grids;
+using AdventLibrary.PathFinding;
 
 namespace aoc2026
 {
@@ -19,17 +20,11 @@ namespace aoc2026
         private object Part1(bool isTest = false)
         {
             var input = new InputObjectCollection(_filePath);
-            var lines = input.Lines;
-            var numbers = input.Longs;
-            var longLines = input.LongLines;
-            var nodes = input.GraphDirected;
             var grid = input.GridChar;
-            var gridStart = new GridLocation<int>(0, 0);
-            long total = 1000000;
-            long count = 0;
-            long number = input.Long;
+            var lines = input.Lines;
             var start = 0;
             var end = 0;
+            long count = 1;
 
             var grids = new List<List<GridObject<char>>>();
 
@@ -72,15 +67,14 @@ namespace aoc2026
 
             grids.Add(regionGridList2);
 
-            foreach (var line in lines)
+            foreach (var gridLine in grids)
             {
-                for (var i = 0; i < 0; i++)
+                var rowValue = 0;
+                foreach (var singleGrid in gridLine)
                 {
-                    for (var j = 0; j < 0; j++)
-                    {
-
-                    }
+                    rowValue += DijkstraWrapperPart1(singleGrid);
                 }
+                count *= rowValue;
             }
             return count;
         }
@@ -88,6 +82,67 @@ namespace aoc2026
         private object Part2(bool isTest = false)
         {
             return 0;
+        }
+        public int DijkstraWrapperPart1(GridObject<char> grid)
+        {
+            var startLocation = grid.GetFirstLocationWhereCellEqualsValue('@');
+            var endLocation = grid.GetFirstLocationWhereCellEqualsValue('S');
+
+            Func<GridLocation<int>, List<GridLocation<int>>> NeighboursFunc = (node) =>
+            {
+                var neighbours = new List<GridLocation<int>>();
+                foreach (var edge in grid.GetOrthogonalNeighbours(node))
+                {
+                    // remove any edges where the height difference is too great
+                    if (grid.Get(edge) != '#')
+                    {
+                        neighbours.Add(edge);
+                    }
+                }
+                return neighbours;
+            };
+            Func<GridLocation<int>, GridLocation<int>, int> WeightFunc = (current, neigh) =>
+            {
+                return 1;
+            };
+
+            Func<GridLocation<int>, bool> GoalFunc = (current) =>
+            {
+                return current == endLocation;
+            };
+            var res = Dijkstra<GridLocation<int>>.SearchEverywhere(startLocation, NeighboursFunc, WeightFunc, GoalFunc);
+            return res[endLocation].Distance;
+        }
+
+        public Dictionary<GridLocation<int>, (int Distance, List<GridLocation<int>> Path)> DijkstraWrapperPart2(GridObject<char> grid)
+        {
+            var startLocation = grid.GetFirstLocationWhereCellEqualsValue('@');
+            var endLocation = grid.GetFirstLocationWhereCellEqualsValue('S');
+
+            Func<GridLocation<int>, List<GridLocation<int>>> NeighboursFunc = (node) =>
+            {
+                var neighbours = new List<GridLocation<int>>();
+                foreach (var edge in grid.GetOrthogonalNeighbours(node))
+                {
+                    // remove any edges where the height difference is too great
+                    if (grid.Get(edge) != '#')
+                    {
+                        neighbours.Add(edge);
+                    }
+                }
+                return neighbours;
+            };
+            Func<GridLocation<int>, GridLocation<int>, int> WeightFunc = (current, neigh) =>
+            {
+                return 1;
+            };
+
+            Func<GridLocation<int>, bool> GoalFunc = (current) =>
+            {
+                return current == startLocation;
+            };
+            var res = Dijkstra<GridLocation<int>>.SearchEverywhere(endLocation, NeighboursFunc, WeightFunc, GoalFunc);
+            return res;
         }
     }
 }
